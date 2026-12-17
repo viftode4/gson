@@ -407,6 +407,31 @@ public class JsonPrimitiveTest {
   }
 
   /**
+   * Numbers of exact types ({@link BigInteger} and {@link BigDecimal} as well as parsed numbers)
+   * which are of different types must be compared by their exact value, not by their {@code double}
+   * value, otherwise equality is not transitive.
+   */
+  @Test
+  public void testMixedExactTypeNumberEquals() {
+    JsonElement parsed = JsonParser.parseString("123456789012345678902");
+    JsonPrimitive smaller = new JsonPrimitive(new BigInteger("123456789012345678901"));
+    JsonPrimitive same = new JsonPrimitive(new BigInteger("123456789012345678902"));
+    // Both round to the same double value, but are different numbers
+    assertThat(smaller).isNotEqualTo(parsed);
+    assertThat(parsed).isNotEqualTo(smaller);
+    assertThat(smaller).isNotEqualTo(same);
+    // Equal numbers of different exact types
+    assertThat(same).isEqualTo(parsed);
+    assertThat(parsed).isEqualTo(same);
+    MoreAsserts.assertEqualsAndHashCode(
+        new JsonPrimitive(new BigInteger("42")), new JsonPrimitive(new LazilyParsedNumber("42")));
+    assertThat(new JsonPrimitive(new BigDecimal("9007199254740992")))
+        .isNotEqualTo(new JsonPrimitive(new LazilyParsedNumber("9007199254740993")));
+    assertThat(new JsonPrimitive(new LazilyParsedNumber("9007199254740993")))
+        .isNotEqualTo(new JsonPrimitive(new BigDecimal("9007199254740992")));
+  }
+
+  /**
    * Numbers parsed from JSON are backed by {@link LazilyParsedNumber}. Like two {@link BigDecimal}
    * values, two such numbers should only be equal if their decimal values are equal, and not
    * already if they are converted to the same {@code double} value.
